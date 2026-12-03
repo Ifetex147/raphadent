@@ -12,10 +12,10 @@ export async function GET(request: NextRequest) {
     const patients = await prisma.patient.findMany({
       where: {
         OR: [
-          { firstName: { contains: q } },
-          { lastName: { contains: q } },
-          { fileNumber: { contains: q } },
-          { phone: { contains: q } },
+          { firstName: { contains: q, mode: 'insensitive' } },
+          { lastName: { contains: q, mode: 'insensitive' } },
+          { fileNumber: { contains: q, mode: 'insensitive' } },
+          { phone: { contains: q, mode: 'insensitive' } },
         ],
       },
       take: 10,
