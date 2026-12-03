@@ -5,8 +5,11 @@ export const metadata: Metadata = {
   title: 'Raphadent - Dental Clinic Management',
   description: 'Modern dental clinic management system',
   icons: {
-    icon: [{ url: '/images/logo.png', type: 'image/png' }],
-    shortcut: '/images/logo.png',
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/images/logo.png', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
     apple: '/images/logo.png',
   },
 };
