@@ -37,6 +37,13 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
+    if (!body.firstName?.trim() || !body.lastName?.trim() || !body.phone?.trim()) {
+      return NextResponse.json(
+        { error: 'Surname, other names, and phone number are required' },
+        { status: 400 }
+      );
+    }
+
     const patient = await prisma.patient.create({
       data: {
         fileNumber: generateFileNumber(),

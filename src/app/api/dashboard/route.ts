@@ -7,6 +7,7 @@ export async function GET() {
   try {
     const session = await requireAuth();
     const isAdmin = session.role === 'ADMIN';
+    const isReceptionist = session.role === 'RECEPTIONIST';
 
     const today = new Date();
 
@@ -30,11 +31,15 @@ export async function GET() {
       totalRevenue = revenue._sum.paidAmount || 0;
     }
 
-    const pendingBills = await prisma.bill.count({
-      where: {
-        status: { in: ['UNPAID', 'PARTIAL', 'OVERDUE'] },
-      },
-    });
+    // Pending Bills: ADMIN & RECEPTIONIST
+    let pendingBills = 0;
+    if (isAdmin || isReceptionist) {
+      pendingBills = await prisma.bill.count({
+        where: {
+          status: { in: ['UNPAID', 'PARTIAL', 'OVERDUE'] },
+        },
+      });
+    }
 
     const recentPatients = await prisma.patient.findMany({
       take: 5,

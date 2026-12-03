@@ -87,12 +87,12 @@ export default function NewPatientPage() {
           <h3 className="text-lg font-semibold text-gray-900 mb-4">Personal Information</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label className={labelClass}>First Name *</label>
-              <input name="firstName" value={form.firstName} onChange={handleChange} className={inputClass} required />
+              <label className={labelClass}>Surname *</label>
+              <input name="lastName" value={form.lastName} onChange={handleChange} className={inputClass} placeholder="e.g., Adeyemi" required />
             </div>
             <div>
-              <label className={labelClass}>Last Name *</label>
-              <input name="lastName" value={form.lastName} onChange={handleChange} className={inputClass} required />
+              <label className={labelClass}>Other Names *</label>
+              <input name="firstName" value={form.firstName} onChange={handleChange} className={inputClass} placeholder="e.g., Chinedu John" required />
             </div>
             <div>
               <label className={labelClass}>Email</label>

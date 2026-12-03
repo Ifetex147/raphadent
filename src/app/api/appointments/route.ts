@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
-import { startOfDay, endOfDay, startOfMonth, endOfMonth } from 'date-fns';
+import { startOfDay, endOfDay } from 'date-fns';
 
 export async function GET(request: NextRequest) {
   try {
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
     const dateParam = searchParams.get('date');
     const statusParam = searchParams.get('status');
 
-    let where: any = {};
+    const where: Prisma.AppointmentWhereInput = {};
 
     if (dateParam) {
       const date = new Date(dateParam);
@@ -61,6 +62,13 @@ export async function POST(request: NextRequest) {
     const session = await requireAuth();
 
     const body = await request.json();
+
+    if (!body.patientId || !body.date || !body.time || !body.type) {
+      return NextResponse.json(
+        { error: 'Patient, date, time, and appointment type are required' },
+        { status: 400 }
+      );
+    }
 
     const appointment = await prisma.appointment.create({
       data: {

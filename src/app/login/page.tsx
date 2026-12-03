@@ -108,17 +108,6 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-
-          <div className="mt-6 pt-6 border-t border-gray-100">
-            <p className="text-xs text-gray-500 text-center">
-              Demo Accounts:
-            </p>
-            <div className="mt-2 space-y-1 text-xs text-gray-400 text-center">
-              <p>admin@raphadent.com / admin123</p>
-              <p>dentist@raphadent.com / dentist123</p>
-              <p>reception@raphadent.com / reception123</p>
-            </div>
-          </div>
         </div>
 
         <p className="text-center text-slate-400 text-sm mt-6">

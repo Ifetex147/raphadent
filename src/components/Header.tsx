@@ -49,7 +49,7 @@ export default function Header() {
           <img
             src="/images/logo.png"
             alt="Raphadent"
-            className="w-10 h-10 object-contain rounded-lg border border-gray-200"
+            className="hidden lg:block w-10 h-10 object-contain rounded-lg border border-gray-200"
           />
         </div>
       </div>

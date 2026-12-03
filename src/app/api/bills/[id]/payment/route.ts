@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth } from '@/lib/auth';
+import { requireRole } from '@/lib/auth';
 
 export async function POST(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    await requireAuth();
+    await requireRole('ADMIN', 'RECEPTIONIST');
 
     const body = await request.json();
     const amount = parseFloat(body.amount);
 
-    if (!amount || amount <= 0) {
+    if (!Number.isFinite(amount) || amount <= 0) {
       return NextResponse.json(
         { error: 'Invalid payment amount' },
         { status: 400 }
@@ -30,7 +30,15 @@ export async function POST(
       );
     }
 
-    const newPaidAmount = bill.paidAmount + amount;
+    const remainingBalance = Math.max(0, bill.totalAmount - bill.paidAmount);
+    if (amount > remainingBalance + 0.001) {
+      return NextResponse.json(
+        { error: 'Payment amount exceeds remaining balance' },
+        { status: 400 }
+      );
+    }
+
+    const newPaidAmount = Math.min(bill.totalAmount, bill.paidAmount + amount);
     const newStatus =
       newPaidAmount >= bill.totalAmount
         ? 'PAID'
@@ -57,7 +65,15 @@ export async function POST(
     });
 
     return NextResponse.json({ bill: updatedBill });
-  } catch (error) {
+  } catch (error: unknown) {
+    if (error instanceof Error) {
+      if (error.message === 'Unauthorized') {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      if (error.message === 'Forbidden') {
+        return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+      }
+    }
     console.error('Payment error:', error);
     return NextResponse.json(
       { error: 'Failed to record payment' },

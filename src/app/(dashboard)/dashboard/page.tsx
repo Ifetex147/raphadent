@@ -123,7 +123,7 @@ export default function DashboardPage() {
         {/* Today's Appointments */}
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
           <div className="p-6 border-b border-gray-100">
-            <h3 className="text-lg font-semibold text-gray-900">Today's Appointments</h3>
+            <h3 className="text-lg font-semibold text-gray-900">Today&apos;s Appointments</h3>
           </div>
           <div className="p-6">
             {data.todayAppointments.length === 0 ? (

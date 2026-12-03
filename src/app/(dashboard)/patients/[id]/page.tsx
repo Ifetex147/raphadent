@@ -5,10 +5,56 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, User, Phone, Mail, MapPin, Calendar, Droplets, AlertCircle } from 'lucide-react';
 import { formatDate, formatCurrency } from '@/lib/utils';
+import { formatToothLabel, getConditionInfo } from '@/lib/dental';
+
+type PatientDetail = {
+  id: string;
+  fileNumber: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string;
+  dateOfBirth: string | null;
+  gender: string | null;
+  address: string | null;
+  emergencyName: string | null;
+  emergencyPhone: string | null;
+  medicalHistory: string | null;
+  allergies: string | null;
+  medications: string | null;
+  bloodGroup: string | null;
+  appointments: Array<{
+    id: string;
+    type: string;
+    date: string;
+    time: string;
+    status: string;
+  }>;
+  treatments: Array<{
+    id: string;
+    name: string;
+    cost: number;
+    status: string;
+    date: string;
+    doneBy: { name: string } | null;
+  }>;
+  dentalCharts: Array<{
+    id: string;
+    tooth: number;
+    condition: string;
+  }>;
+  bills: Array<{
+    id: string;
+    billNumber: string;
+    date: string;
+    totalAmount: number;
+    status: string;
+  }>;
+};
 
 export default function PatientDetailPage() {
   const params = useParams();
-  const [patient, setPatient] = useState<any>(null);
+  const [patient, setPatient] = useState<PatientDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -110,7 +156,7 @@ export default function PatientDetailPage() {
               <p className="text-gray-500 text-sm">No appointments yet</p>
             ) : (
               <div className="space-y-3">
-                {patient.appointments.map((apt: any) => (
+                {patient.appointments.map((apt) => (
                   <div key={apt.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                     <div>
                       <p className="font-medium text-sm text-gray-900">{apt.type}</p>
@@ -133,7 +179,7 @@ export default function PatientDetailPage() {
               <p className="text-gray-500 text-sm">No treatments yet</p>
             ) : (
               <div className="space-y-3">
-                {patient.treatments.map((t: any) => (
+                {patient.treatments.map((t) => (
                   <div key={t.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                     <div>
                       <p className="font-medium text-sm text-gray-900">{t.name}</p>
@@ -159,17 +205,21 @@ export default function PatientDetailPage() {
               <p className="text-gray-500 text-sm">No dental chart entries yet</p>
             ) : (
               <div className="flex flex-wrap gap-2">
-                {patient.dentalCharts.map((chart: any) => (
-                  <div key={chart.id} className={`px-3 py-2 rounded-lg text-sm font-medium ${
-                    chart.condition === 'HEALTHY' ? 'bg-green-100 text-green-800' :
-                    chart.condition === 'DECAYED' ? 'bg-red-100 text-red-800' :
-                    chart.condition === 'FILLED' ? 'bg-blue-100 text-blue-800' :
-                    chart.condition === 'MISSING' ? 'bg-gray-100 text-gray-800' :
-                    'bg-yellow-100 text-yellow-800'
-                  }`}>
-                    Tooth {chart.tooth}: {chart.condition.replace('_', ' ')}
-                  </div>
-                ))}
+                {patient.dentalCharts.map((chart) => {
+                  const condInfo = getConditionInfo(chart.condition);
+                  return (
+                    <div
+                      key={chart.id}
+                      className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium ${condInfo.badgeClass}`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: condInfo.color }}
+                      />
+                      {formatToothLabel(chart.tooth)}: {condInfo.label}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -180,7 +230,7 @@ export default function PatientDetailPage() {
               <p className="text-gray-500 text-sm">No bills yet</p>
             ) : (
               <div className="space-y-3">
-                {patient.bills.map((bill: any) => (
+                {patient.bills.map((bill) => (
                   <div key={bill.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                     <div>
                       <p className="font-medium text-sm text-gray-900">{bill.billNumber}</p>

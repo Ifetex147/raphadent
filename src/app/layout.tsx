@@ -4,6 +4,11 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Raphadent - Dental Clinic Management',
   description: 'Modern dental clinic management system',
+  icons: {
+    icon: [{ url: '/images/logo.png', type: 'image/png' }],
+    shortcut: '/images/logo.png',
+    apple: '/images/logo.png',
+  },
 };
 
 export default function RootLayout({

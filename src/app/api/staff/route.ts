@@ -3,6 +3,18 @@ import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth';
 import bcrypt from 'bcryptjs';
 
+function handleAuthError(error: unknown) {
+  if (error instanceof Error) {
+    if (error.message === 'Unauthorized') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (error.message === 'Forbidden') {
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    }
+  }
+  return null;
+}
+
 export async function GET() {
   try {
     await requireRole('ADMIN');
@@ -20,10 +32,10 @@ export async function GET() {
     });
 
     return NextResponse.json({ staff });
-  } catch (error: any) {
-    if (error.message === 'Forbidden') {
-      return NextResponse.json({ error: 'Access denied' }, { status: 403 });
-    }
+  } catch (error: unknown) {
+    const authResponse = handleAuthError(error);
+    if (authResponse) return authResponse;
+
     return NextResponse.json({ error: 'Failed to load staff' }, { status: 500 });
   }
 }
@@ -73,10 +85,10 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json({ user }, { status: 201 });
-  } catch (error: any) {
-    if (error.message === 'Forbidden') {
-      return NextResponse.json({ error: 'Access denied' }, { status: 403 });
-    }
+  } catch (error: unknown) {
+    const authResponse = handleAuthError(error);
+    if (authResponse) return authResponse;
+
     return NextResponse.json(
       { error: 'Failed to create staff' },
       { status: 500 }

@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth } from '@/lib/auth';
+import { requireRole } from '@/lib/auth';
 
 export async function GET(
   request: Request,
   { params }: { params: { id: string } }
 ) {
   try {
-    await requireAuth();
+    await requireRole('ADMIN', 'RECEPTIONIST');
 
     const bill = await prisma.bill.findUnique({
       where: { id: params.id },
@@ -42,7 +42,15 @@ export async function GET(
     }
 
     return NextResponse.json({ bill });
-  } catch (error) {
+  } catch (error: unknown) {
+    if (error instanceof Error) {
+      if (error.message === 'Unauthorized') {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      if (error.message === 'Forbidden') {
+        return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+      }
+    }
     console.error('GET bill error:', error);
     return NextResponse.json(
       { error: 'Failed to load bill' },

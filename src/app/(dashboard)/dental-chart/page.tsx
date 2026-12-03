@@ -3,6 +3,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import DentalChart from '@/components/DentalChart';
 import { Search, User, X, Save, Loader2 } from 'lucide-react';
+import {
+  TOOTH_CONDITIONS,
+  formatToothFullLabel,
+  normalizeToothCode,
+} from '@/lib/dental';
 
 type Patient = {
   id: string;
@@ -18,11 +23,6 @@ type ChartEntry = {
   condition: string;
   notes: string | null;
 };
-
-const conditions = [
-  'HEALTHY', 'DECAYED', 'FILLED', 'CROWN', 'MISSING', 'EXTRACTED',
-  'ROOT_CANAL', 'IMPLANT', 'BRIDGE', 'CRACKED', 'ABSCESS', 'WEAR',
-];
 
 export default function DentalChartPage() {
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
@@ -68,7 +68,7 @@ export default function DentalChartPage() {
   };
 
   const handleToothClick = (tooth: number) => {
-    const existing = entries.find((e) => e.tooth === tooth);
+    const existing = entries.find((e) => normalizeToothCode(e.tooth) === tooth);
     setModalTooth(tooth);
     setModalCondition(existing?.condition || 'HEALTHY');
     setModalNotes(existing?.notes || '');
@@ -175,18 +175,30 @@ export default function DentalChartPage() {
 
       {modalTooth !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold text-gray-900">Tooth {modalTooth}</h3>
+              <h3 className="text-xl font-bold text-gray-900">{formatToothFullLabel(modalTooth)}</h3>
               <button onClick={closeModal} className="p-2 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5 text-gray-500" /></button>
             </div>
             <div className="space-y-5">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Condition</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {conditions.map((cond) => (
-                    <button key={cond} onClick={() => setModalCondition(cond)} className={`px-3 py-2 text-xs font-medium rounded-lg border transition-all ${modalCondition === cond ? 'bg-primary text-white border-primary' : 'bg-white text-gray-700 border-gray-200 hover:border-primary'}`}>
-                      {cond.replace('_', ' ')}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {TOOTH_CONDITIONS.map((cond) => (
+                    <button
+                      key={cond.key}
+                      onClick={() => setModalCondition(cond.key)}
+                      className={`flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border transition-all text-left ${
+                        modalCondition === cond.key
+                          ? 'bg-primary text-white border-primary'
+                          : 'bg-white text-gray-700 border-gray-200 hover:border-primary'
+                      }`}
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full shrink-0 border border-black/15"
+                        style={{ backgroundColor: cond.color }}
+                      />
+                      <span className="truncate">{cond.label}</span>
                     </button>
                   ))}
                 </div>
