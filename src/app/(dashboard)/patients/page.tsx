@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { Search, Plus, User, Phone, FileText } from 'lucide-react';
+import { Search, Plus, User, Phone, FileText, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 
 type Patient = {
@@ -16,42 +16,62 @@ type Patient = {
   createdAt: string;
 };
 
+type Pagination = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
+const PAGE_SIZE = 25;
+
 export default function PatientsPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
-  const [filtered, setFiltered] = useState<Patient[]>([]);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<Pagination>({
+    page: 1,
+    limit: PAGE_SIZE,
+    total: 0,
+    totalPages: 1,
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/patients')
-      .then((res) => res.json())
-      .then((data) => {
-        setPatients(data.patients || []);
-        setFiltered(data.patients || []);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const fetchPatients = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(PAGE_SIZE),
+      });
+      if (debouncedSearch.trim()) {
+        params.set('q', debouncedSearch.trim());
+      }
+      const res = await fetch(`/api/patients?${params.toString()}`);
+      const data = await res.json();
+      setPatients(data.patients || []);
+      if (data.pagination) {
+        setPagination(data.pagination);
+      }
+    } catch {
+      setPatients([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [page, debouncedSearch]);
 
   useEffect(() => {
-    const term = search.toLowerCase();
-    const filteredList = patients.filter(
-      (p) =>
-        p.firstName.toLowerCase().includes(term) ||
-        p.lastName.toLowerCase().includes(term) ||
-        p.fileNumber.toLowerCase().includes(term) ||
-        p.phone.includes(term)
-    );
-    setFiltered(filteredList);
-  }, [search, patients]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
+    fetchPatients();
+  }, [fetchPatients]);
 
   return (
     <div className="space-y-6">
@@ -59,7 +79,7 @@ export default function PatientsPage() {
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Patients</h2>
           <p className="text-gray-500 mt-1">
-            {patients.length} total patient{patients.length !== 1 ? 's' : ''}
+            {pagination.total} {debouncedSearch ? 'matching' : 'total'} patient{pagination.total !== 1 ? 's' : ''}
           </p>
         </div>
         <Link
@@ -75,11 +95,14 @@ export default function PatientsPage() {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
         <input
           type="text"
-          placeholder="Search by name, file number, or phone..."
+          placeholder="Search by name, file number, phone, or email..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none"
+          className="w-full pl-10 pr-10 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none bg-white"
         />
+        {loading && (
+          <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-primary animate-spin" />
+        )}
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
@@ -95,14 +118,20 @@ export default function PatientsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filtered.length === 0 ? (
+              {loading && patients.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
-                    {search ? 'No patients match your search' : 'No patients registered yet'}
+                    Loading patients...
+                  </td>
+                </tr>
+              ) : patients.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
+                    {debouncedSearch ? 'No patients match your search' : 'No patients registered yet'}
                   </td>
                 </tr>
               ) : (
-                filtered.map((patient) => (
+                patients.map((patient) => (
                   <tr key={patient.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4">
                       <Link href={`/patients/${patient.id}`} className="flex items-center gap-3">
@@ -139,6 +168,35 @@ export default function PatientsPage() {
             </tbody>
           </table>
         </div>
+
+        {pagination.totalPages > 1 && (
+          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-gray-50">
+            <p className="text-sm text-gray-600">
+              Page <span className="font-medium">{pagination.page}</span> of{' '}
+              <span className="font-medium">{pagination.totalPages}</span>
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={pagination.page <= 1 || loading}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+                disabled={pagination.page >= pagination.totalPages || loading}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                Next
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

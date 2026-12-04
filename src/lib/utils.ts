@@ -33,13 +33,13 @@ export function formatDateTime(date: Date | string): string {
 
 export function generateFileNumber(): string {
   const year = new Date().getFullYear();
-  const random = Math.floor(1000 + Math.random() * 9000);
+  const random = Math.floor(100000 + Math.random() * 900000);
   return `RPD-${year}-${random}`;
 }
 
 export function generateBillNumber(): string {
   const year = new Date().getFullYear();
   const month = String(new Date().getMonth() + 1).padStart(2, '0');
-  const random = Math.floor(100 + Math.random() * 900);
+  const random = Math.floor(10000 + Math.random() * 90000);
   return `BILL-${year}${month}-${random}`;
 }

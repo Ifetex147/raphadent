@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, retryOnUniqueConflict } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth';
 import { generateBillNumber } from '@/lib/utils';
 
@@ -84,35 +84,39 @@ export async function POST(request: NextRequest) {
     );
     const paidAmount = Number(body.paidAmount) || 0;
 
-    const bill = await prisma.bill.create({
-      data: {
-        patientId: body.patientId,
-        billNumber: generateBillNumber(),
-        totalAmount,
-        paidAmount,
-        status: paidAmount >= totalAmount ? 'PAID' : paidAmount > 0 ? 'PARTIAL' : 'UNPAID',
-        notes: body.notes || null,
-        items: {
-          create: items.map((item: BillItemInput) => ({
-            description: item.description,
-            quantity: Number(item.quantity),
-            unitPrice: Number(item.unitPrice),
-            totalPrice: Number(item.totalPrice),
-            treatmentId: item.treatmentId || null,
-          })),
-        },
-      },
-      include: {
-        patient: {
-          select: {
-            firstName: true,
-            lastName: true,
-            fileNumber: true,
+    const bill = await retryOnUniqueConflict(
+      () =>
+        prisma.bill.create({
+          data: {
+            patientId: body.patientId,
+            billNumber: generateBillNumber(),
+            totalAmount,
+            paidAmount,
+            status: paidAmount >= totalAmount ? 'PAID' : paidAmount > 0 ? 'PARTIAL' : 'UNPAID',
+            notes: body.notes || null,
+            items: {
+              create: items.map((item: BillItemInput) => ({
+                description: item.description,
+                quantity: Number(item.quantity),
+                unitPrice: Number(item.unitPrice),
+                totalPrice: Number(item.totalPrice),
+                treatmentId: item.treatmentId || null,
+              })),
+            },
           },
-        },
-        items: true,
-      },
-    });
+          include: {
+            patient: {
+              select: {
+                firstName: true,
+                lastName: true,
+                fileNumber: true,
+              },
+            },
+            items: true,
+          },
+        }),
+      'billNumber'
+    );
 
     return NextResponse.json({ bill }, { status: 201 });
   } catch (error: unknown) {
